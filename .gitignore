@@ -12,6 +12,7 @@ backups/
 .env
 .env.*
 out/
+out_stage1/
 logs/full_*.log
 __pycache__/
 *.pyc

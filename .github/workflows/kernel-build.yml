@@ -21,14 +21,6 @@ on:
         required: true
         default: "j23g-dt_defconfig"
         type: string
-      toolchain_prefix:
-        description: "GCC cross-compile prefix"
-        required: true
-        default: "arm-eabi-"
-        type: choice
-        options:
-          - "arm-eabi-"
-          - "arm-linux-androideabi-"
 
 jobs:
   build-kernel:
@@ -37,7 +29,7 @@ jobs:
     env:
       ARCH: arm
       SUBARCH: arm
-      CROSS_COMPILE: ${{ inputs.toolchain_prefix }}
+      CROSS_COMPILE: arm-eabi-
       BOOT_MAX_BYTES: "16777216"
     steps:
       - name: Checkout lab repo
@@ -85,27 +77,13 @@ jobs:
             exit 1
           }
 
-      - name: Setup legacy GCC toolchain (arm-eabi-4.8 fallback note)
+      - name: Clone official AOSP arm-eabi-4.8 GCC toolchain
         run: |
-          echo "Checking preinstalled/apt cross-compiler for ${CROSS_COMPILE}..."
-          if ! command -v "${CROSS_COMPILE}gcc" >/dev/null 2>&1; then
-            if [ "${CROSS_COMPILE}" = "arm-linux-androideabi-" ]; then
-              sudo apt-get install -y -qq gcc-arm-linux-gnueabihf || true
-            fi
-            echo "ACTION NEEDED: Provide legacy arm-eabi-4.8/4.9 tarball URL via repo variable TOOLCHAIN_URL if not present."
-            echo "See docs/stage0_audit.md Section 2 (scx35-common/board/kernel.mk uses arm-eabi-4.8)."
-            if [ -n "${{ vars.TOOLCHAIN_URL }}" ]; then
-              mkdir -p toolchain
-              curl -fsSL "${{ vars.TOOLCHAIN_URL }}" | tar -xJf - -C toolchain --strip-components=1
-              echo "$GITHUB_WORKSPACE/toolchain/bin" >> "$GITHUB_PATH"
-            else
-              echo "Skipping compile until TOOLCHAIN_URL (arm-eabi-4.8/4.9) is configured." | tee logs/latest_error.txt
-              exit 0
-            fi
-          fi
+          git clone --depth=1 https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-eabi-4.8 toolchain
+          echo "$GITHUB_WORKSPACE/toolchain/bin" >> "$GITHUB_PATH"
+          toolchain/bin/arm-eabi-gcc --version | head -n 1
 
       - name: Build zImage & DTB (separated dt.img mode, NO appended DTB)
-        if: hashFiles('toolchain/bin/*') != ''
         working-directory: kernel_src
         run: |
           set -o pipefail
@@ -117,11 +95,10 @@ jobs:
           make -j"$(nproc)" O=../out zImage dtbs 2>&1 | tee -a ../logs/full_build.log
 
       - name: Stage 1 boot.img size & SEANDROIDENFORCE verification gate
-        if: hashFiles('out/arch/arm/boot/zImage') != ''
         run: |
           ZIMAGE="out/arch/arm/boot/zImage"
           DTB="out/arch/arm/boot/dts/sprd-scx35_j23g_rev00.dtb"
-          ls -lh "$ZIMAGE" "$DTB" || true
+          ls -lh "$ZIMAGE" "$DTB"
           ZSIZE=$(stat -c%s "$ZIMAGE")
           echo "zImage bytes: $ZSIZE (partition ceiling for full boot.img: ${BOOT_MAX_BYTES})"
           if [ "$ZSIZE" -ge "$BOOT_MAX_BYTES" ]; then
@@ -143,7 +120,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload Stage 1 kernel artifacts
-        if: success() && hashFiles('out/arch/arm/boot/zImage') != ''
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: j23g-stage1-zimage-dtb

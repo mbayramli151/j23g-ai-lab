@@ -79,7 +79,7 @@ jobs:
       - name: Clone & verify official AOSP arm-eabi-4.8 GCC toolchain
         run: |
           set -euo pipefail
-          git clone --depth=1 -b master https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-eabi-4.8 toolchain
+          git clone --depth=1 -b lollipop-release https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-eabi-4.8 toolchain
           echo "=== Toolchain layout ==="
           ls -la toolchain/
           ls -la toolchain/bin/arm-eabi-gcc || {

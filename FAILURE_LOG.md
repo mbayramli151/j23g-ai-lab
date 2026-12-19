@@ -10,6 +10,7 @@ Hər `REJECT` və ya build/test çöküşü buraya yazılır. Eyni anda çıxar�
 | 2026-12-19 | `PRE-004` | Pre-mortem | `a64` / `arm32_binder64` GSI-lər **64-bit kernel** istəyir; `SM-J200H` 32-bit `armeabi-v7a` SC8830-dur. | `ponces/treble_adapter`, `andyyan-gsi` | `LESSONS.md` `L-004` |
 | 2026-12-19 | `PRE-005` | Pre-mortem | PowerShell-də `npx.ps1` icra siyasətinə görə bloklanır. | PC mühiti | `LESSONS.md` `L-005` |
 | 2026-12-19 | `PRE-006` | Pre-mortem | `TWRP 3.0.2-1-ashyx` CLI-da `E` bayrağı `EFS` deyil, `SD-EXT` deməkdir. | Canlı TWRP `recovery.log` | `LESSONS.md` `L-006` |
+| 2026-12-19 | `F-001` | `Stage 1` (Strike 1) | Run `50521272688`: (1) `arm-eabi-gcc: not found` (Error 127) — `PATH` əvəzinə mütləq `CROSS_COMPILE` və yoxlama lazımdır; (2) Ubuntu 22.04 GCC 10+ `-fno-common` defoltuna görə `scripts/dtc/dtc` `multiple definition of 'yylloc'`. | `filtered-error-log` sətir 29, 104, 109 | `LESSONS.md` `L-010` |
 
 ---
 

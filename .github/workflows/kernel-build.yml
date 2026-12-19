@@ -29,7 +29,6 @@ jobs:
     env:
       ARCH: arm
       SUBARCH: arm
-      CROSS_COMPILE: arm-eabi-
       BOOT_MAX_BYTES: "16777216"
     steps:
       - name: Checkout lab repo
@@ -38,7 +37,7 @@ jobs:
       - name: Free disk space (Stage 0 Pre-mortem rule)
         uses: jlumbroso/free-disk-space@main
         with:
-          tool-cache: true
+          preinstalled-runtimes: true
           android: true
           dotnet: true
           haskell: true
@@ -49,7 +48,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq \
-            bc bison build-essential ccache curl flex git \
+            bc bison build-essential ccache curl file flex git \
             libssl-dev libncurses5-dev lzop python3 zlib1g-dev
 
       - name: Show available disk
@@ -77,22 +76,32 @@ jobs:
             exit 1
           }
 
-      - name: Clone official AOSP arm-eabi-4.8 GCC toolchain
+      - name: Clone & verify official AOSP arm-eabi-4.8 GCC toolchain
         run: |
-          git clone --depth=1 https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-eabi-4.8 toolchain
-          echo "$GITHUB_WORKSPACE/toolchain/bin" >> "$GITHUB_PATH"
+          set -euo pipefail
+          git clone --depth=1 -b master https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-eabi-4.8 toolchain
+          echo "=== Toolchain layout ==="
+          ls -la toolchain/
+          ls -la toolchain/bin/arm-eabi-gcc || {
+            echo "ERROR: toolchain/bin/arm-eabi-gcc missing!" | tee logs/latest_error.txt
+            exit 1
+          }
+          file toolchain/bin/arm-eabi-gcc
           toolchain/bin/arm-eabi-gcc --version | head -n 1
 
       - name: Build zImage & DTB (separated dt.img mode, NO appended DTB)
         working-directory: kernel_src
         run: |
           set -o pipefail
-          make O=../out "${{ inputs.defconfig }}" 2>&1 | tee ../logs/full_build.log
+          export CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/arm-eabi-"
+          echo "Using CROSS_COMPILE=$CROSS_COMPILE"
+          "${CROSS_COMPILE}gcc" --version | head -n 1
+          make O=../out HOSTCFLAGS="-fcommon" "${{ inputs.defconfig }}" 2>&1 | tee ../logs/full_build.log
           grep -q "CONFIG_BUILD_ARM_APPENDED_DTB_IMAGE=y" ../out/.config && {
             echo "ERROR: CONFIG_BUILD_ARM_APPENDED_DTB_IMAGE must NOT be set on j23g (L-009)!" | tee ../logs/latest_error.txt
             exit 1
           }
-          make -j"$(nproc)" O=../out zImage dtbs 2>&1 | tee -a ../logs/full_build.log
+          make -j"$(nproc)" O=../out HOSTCFLAGS="-fcommon" zImage dtbs 2>&1 | tee -a ../logs/full_build.log
 
       - name: Stage 1 boot.img size & SEANDROIDENFORCE verification gate
         run: |

@@ -17,14 +17,14 @@
 
 ## Mərhələlər və Gate statusu
 - [x] **Stage 0.1:** `j23g` / `parthibx24` / `Vuhased` ağacları, `j23g-dt_defconfig`, ayrılmış `dt.img` + `SEANDROIDENFORCE`, `acroreiser` `3.10 eBPF` və `rigaz29` `BPF-less` auditi (`docs/stage0_audit.md`, `L-009`).
-- [x] **Stage 1:** ✅ **PASS** (run 50523100916, 9m04s, 5,455,936 bayt) — baseline `j23g-dt_defconfig` kernel build tamamlandı; `j23g-dt_defconfig` + `SEANDROIDENFORCE` + ayrılmış `dt.img`.
+- [x] **Stage 1:** ✅ **PASS** (run 50523100916, 9m04s, 5,474,248 bayt zImage + 103,036 bayt dtb) — baseline `j23g-dt_defconfig` kernel build tamamlandı; `j23g-dt_defconfig` + `SEANDROIDENFORCE` + ayrılmış `dt.img`.
 - [ ] **Stage 2 (PoC):** Android 8.1 / 9.0 Go (`ro.config.low_ram=true`) — boot + ekran + toxunma + Wi-Fi.
 - [ ] **Stage 3 (Tam):** Kamera + audio + RIL/SIM/BT/GPS (yalnız Stage 2 sabitləşdikdən sonra Android 10–16 `eBPF` vs `BPF-less` eksperimenti).
 
 ## Növbəti TƏK tapşırıq
-Stage 1 qurulması tamamlandı (run 50523100916, PASS). Növcə: Stage 2 PoC planı və docs/overnight_report.md yazımı.
+Stage 1 qurulması tamamlandı (run 50523100916, PASS). `docs/stage1_bootimg_audit.md` hazırlanıb, boot.img ≤ 16 MiB yoxlaması başa çatdı. Növcə: Stage 2 PoC planı.
 `j23g-ai-lab` paketini **public GitHub repo**-ya push edib **Stage 1 `workflow_dispatch`** işini başlatmaq (baseline `parthibx24` `cm-14.1` `3.10.65` + `j23g-dt_defconfig`).
 
 ## Açıq bloklayıcılar
-- GitHub Actions üçün legacy `arm-eabi-4.8/4.9` toolchain tarball URL (`TOOLCHAIN_URL` repo variable) təsdiqlənməlidir.
+Yoxdur.
 

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Stage 2 (Android 8.1 Go / lineage-15.1) local manifest — j23g / SM-J200H / SC8830
+  İstifadə (WSL2, lineage-15.1 base sync-dən sonra):
+    mkdir -p .repo/local_manifests
+    cp /path/to/local_manifest_los151.xml .repo/local_manifests/
+    repo sync -c -j4
+  Bütün revision-lar 2026-12-20 tarixində GitHub API ilə pin edilmişdir.
+  Qeyd: `hardware/sprd` və `vendor/samsung/scx30g2-common` üçün lineage-15.1 branch-ı YOXDUR (R-06).
+-->
+<manifest>
+  <!-- Device / common trees: Vuhased lineage-15.1-wip (real branch adı) -->
+  <project path="device/samsung/j23g"
+           name="Vuhased/android_device_samsung_j23g"
+           revision="7eabd2f76fe0969b50c870988ec52574f7f16c0a"
+           remote="github" />
+  <project path="device/samsung/scx30g2-common"
+           name="Vuhased/android_device_samsung_scx30g2-common"
+           revision="e656bccd06b08358b995ccfd844258f8dcd5201e"
+           remote="github" />
+  <project path="device/samsung/scx35-common"
+           name="Vuhased/android_device_samsung_scx35-common"
+           revision="7cc60081e27ff428889240a189f243dc5d7248c0"
+           remote="github" />
+  <project path="device/samsung/sprd-common"
+           name="Vuhased/android_device_samsung_sprd-common"
+           revision="21a3a653f41d1e6642508c990d75c4891a2d4027"
+           remote="github" />
+
+  <!-- Kernel: Linux 3.10.84, Vuhased lineage-15.1-wip -->
+  <project path="kernel/samsung/j23g"
+           name="Vuhased/android_kernel_samsung_j23g"
+           revision="d6def4aaee3181d72bbfcaf8f2837a9774e5fc32"
+           remote="github" />
+
+  <!-- Vendor: Vuhased j23g lineage-15.1-wip -->
+  <project path="vendor/samsung/j23g"
+           name="Vuhased/android_vendor_samsung_j23g"
+           revision="b129fece7aeb00998b03bae4b353198eb05f23dd"
+           remote="github" />
+
+  <!--
+    R-06 (açıq): Vuhased/android_vendor_samsung_scx30g2-common yalnız lineage-16-without
+    branch-ı daşıyır; buna görə 14.1 vendor istifadə olunur:
+    j23g/android_vendor_samsung_scx30g2-common @ cm-14.1 (HEAD 960ee546e6169f46cd8be48dcc8a9b4e3d39ce1e)
+  -->
+  <project path="vendor/samsung/scx30g2-common"
+           name="j23g/android_vendor_samsung_scx30g2-common"
+           revision="960ee546e6169f46cd8be48dcc8a9b4e3d39ce1e"
+           remote="github" />
+
+  <!--
+    R-06 (açıq): j23g/android_hardware_sprd (404) və Vuhased 15.1 branch-ı YOXDUR.
+    Mövcud yeganə branch Vuhased/android_hardware_sprd @ lineage-16-without-dur;
+    15.1 uyğunluğu YOXLANILMAYIB. İlk build-də problem olarsa bu qeydi ayrıca yoxla.
+  -->
+  <project path="hardware/sprd"
+           name="Vuhased/android_hardware_sprd"
+           revision="d726d6875b718ae5f96178a189024b72e4ccc4b1"
+           remote="github" />
+</manifest>

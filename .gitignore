@@ -1,0 +1,19 @@
+# Kritik cihaz backup və şəxsi fayllar (PUBLIC REPO-YA HEÇ VAXT!)
+backups/
+*.img
+*.win
+*.md5
+*.pit
+*.tar
+*.tar.md5
+*.key
+*.keystore
+*.jks
+.env
+.env.*
+out/
+logs/full_*.log
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

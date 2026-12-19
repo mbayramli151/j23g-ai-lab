@@ -1,0 +1,19 @@
+# FAILURE_LOG — Baş Verən Xətalar və Pre-Seeded Tələlər
+
+Hər `REJECT` və ya build/test çöküşü buraya yazılır. Eyni anda çıxarılan qayda **`LESSONS.md`** faylına əlavə olunur.
+
+| Tarix | ID | Mərhələ | Nə baş verdi / Səbəb | Sübut / Log | Nəticə |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-19 | `PRE-001` | Pre-mortem | YouTube/SamFw/GSMArena `SM-J200H`-ni səhvən Exynos 3475 (`j2lte`) kimi göstərir. `j2lte` TWRP/ROM atmaq cihazı brick edir. | `ro.hardware=sc8830`, `ro.product.device=j23g`, XDA 2026 `LOS 17.1–19.1` | `LESSONS.md` `L-001` |
+| 2026-12-19 | `PRE-002` | Pre-mortem | Köhnə 8 GB microSD kartı `swap` (RAM) kimi işlətmək sürəti ~10× salır və kartı tez öldürür. | ARM/SD paging benchmark | `LESSONS.md` `L-002` |
+| 2026-12-19 | `PRE-003` | Pre-mortem | Pulsuz GitHub Actions runner (`14 GB` rəsmi, `~43–63 GB` təmizləmə sonrası) tam ROM build-ə sığmır. | GitHub Runner Docs 2026 | `LESSONS.md` `L-003` |
+| 2026-12-19 | `PRE-004` | Pre-mortem | `a64` / `arm32_binder64` GSI-lər **64-bit kernel** istəyir; `SM-J200H` 32-bit `armeabi-v7a` SC8830-dur. | `ponces/treble_adapter`, `andyyan-gsi` | `LESSONS.md` `L-004` |
+| 2026-12-19 | `PRE-005` | Pre-mortem | PowerShell-də `npx.ps1` icra siyasətinə görə bloklanır. | PC mühiti | `LESSONS.md` `L-005` |
+| 2026-12-19 | `PRE-006` | Pre-mortem | `TWRP 3.0.2-1-ashyx` CLI-da `E` bayrağı `EFS` deyil, `SD-EXT` deməkdir. | Canlı TWRP `recovery.log` | `LESSONS.md` `L-006` |
+
+---
+
+### Yeni qeyd şablonu
+```markdown
+| YYYY-MM-DD | `F-XXX` | `Stage X` | Xəta və kök səbəb (1–2 cümlə) | `logs/latest_error.txt` sətir / hash | `LESSONS.md` `L-XXX` |
+```

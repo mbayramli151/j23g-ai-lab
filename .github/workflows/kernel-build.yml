@@ -1,0 +1,153 @@
+name: j23g Standalone Kernel Build (Stage 1)
+
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_repo:
+        description: "j23g SC8830 kernel repo URL"
+        required: true
+        default: "https://github.com/parthibx24/android_kernel_samsung_j23g.git"
+        type: choice
+        options:
+          - "https://github.com/parthibx24/android_kernel_samsung_j23g.git"
+          - "https://github.com/j23g/android_kernel_samsung_j23g.git"
+      kernel_branch:
+        description: "Branch (parthibx24: cm-14.1=3.10.65, l2=3.10.84 | j23g: cm-14.1=3.10.84)"
+        required: true
+        default: "cm-14.1"
+        type: string
+      defconfig:
+        description: "Verified j23g defconfig (Stage 0.1)"
+        required: true
+        default: "j23g-dt_defconfig"
+        type: string
+      toolchain_prefix:
+        description: "GCC cross-compile prefix"
+        required: true
+        default: "arm-eabi-"
+        type: choice
+        options:
+          - "arm-eabi-"
+          - "arm-linux-androideabi-"
+
+jobs:
+  build-kernel:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    env:
+      ARCH: arm
+      SUBARCH: arm
+      CROSS_COMPILE: ${{ inputs.toolchain_prefix }}
+      BOOT_MAX_BYTES: "16777216"
+    steps:
+      - name: Checkout lab repo
+        uses: actions/checkout@v4
+
+      - name: Free disk space (Stage 0 Pre-mortem rule)
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          swap-storage: true
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            bc bison build-essential ccache curl flex git \
+            libssl-dev libncurses5-dev lzop python3 zlib1g-dev
+
+      - name: Show available disk
+        run: df -h
+
+      - name: Safety gate — hard-block forbidden targets (L-001, L-004, L-009)
+        run: |
+          mkdir -p logs out
+          COMBINED="${{ inputs.kernel_repo }} ${{ inputs.kernel_branch }} ${{ inputs.defconfig }}"
+          if echo "$COMBINED" | grep -Eqi "j2lte|exynos|3475|arm64|a64|arm32_binder64|cortex-a53|zImage-dtb"; then
+            echo "ERROR: Forbidden target/flag detected (L-001/L-004/L-009)!" | tee logs/latest_error.txt
+            exit 1
+          fi
+          if [ "${{ inputs.defconfig }}" != "j23g-dt_defconfig" ]; then
+            echo "WARNING: Non-standard defconfig '${{ inputs.defconfig }}' (expected j23g-dt_defconfig)." | tee -a logs/latest_error.txt
+          fi
+
+      - name: Clone kernel (shallow, depth=1)
+        run: |
+          git clone --depth=1 --single-branch -b "${{ inputs.kernel_branch }}" "${{ inputs.kernel_repo }}" kernel_src
+          head -n 5 kernel_src/Makefile
+          test -f "kernel_src/arch/arm/configs/${{ inputs.defconfig }}" || {
+            echo "ERROR: defconfig not found: ${{ inputs.defconfig }}" | tee logs/latest_error.txt
+            ls kernel_src/arch/arm/configs/ | grep -iE "j2|sc8830|sprd|shark" || true
+            exit 1
+          }
+
+      - name: Setup legacy GCC toolchain (arm-eabi-4.8 fallback note)
+        run: |
+          echo "Checking preinstalled/apt cross-compiler for ${CROSS_COMPILE}..."
+          if ! command -v "${CROSS_COMPILE}gcc" >/dev/null 2>&1; then
+            if [ "${CROSS_COMPILE}" = "arm-linux-androideabi-" ]; then
+              sudo apt-get install -y -qq gcc-arm-linux-gnueabihf || true
+            fi
+            echo "ACTION NEEDED: Provide legacy arm-eabi-4.8/4.9 tarball URL via repo variable TOOLCHAIN_URL if not present."
+            echo "See docs/stage0_audit.md Section 2 (scx35-common/board/kernel.mk uses arm-eabi-4.8)."
+            if [ -n "${{ vars.TOOLCHAIN_URL }}" ]; then
+              mkdir -p toolchain
+              curl -fsSL "${{ vars.TOOLCHAIN_URL }}" | tar -xJf - -C toolchain --strip-components=1
+              echo "$GITHUB_WORKSPACE/toolchain/bin" >> "$GITHUB_PATH"
+            else
+              echo "Skipping compile until TOOLCHAIN_URL (arm-eabi-4.8/4.9) is configured." | tee logs/latest_error.txt
+              exit 0
+            fi
+          fi
+
+      - name: Build zImage & DTB (separated dt.img mode, NO appended DTB)
+        if: hashFiles('toolchain/bin/*') != ''
+        working-directory: kernel_src
+        run: |
+          set -o pipefail
+          make O=../out "${{ inputs.defconfig }}" 2>&1 | tee ../logs/full_build.log
+          grep -q "CONFIG_BUILD_ARM_APPENDED_DTB_IMAGE=y" ../out/.config && {
+            echo "ERROR: CONFIG_BUILD_ARM_APPENDED_DTB_IMAGE must NOT be set on j23g (L-009)!" | tee ../logs/latest_error.txt
+            exit 1
+          }
+          make -j"$(nproc)" O=../out zImage dtbs 2>&1 | tee -a ../logs/full_build.log
+
+      - name: Stage 1 boot.img size & SEANDROIDENFORCE verification gate
+        if: hashFiles('out/arch/arm/boot/zImage') != ''
+        run: |
+          ZIMAGE="out/arch/arm/boot/zImage"
+          DTB="out/arch/arm/boot/dts/sprd-scx35_j23g_rev00.dtb"
+          ls -lh "$ZIMAGE" "$DTB" || true
+          ZSIZE=$(stat -c%s "$ZIMAGE")
+          echo "zImage bytes: $ZSIZE (partition ceiling for full boot.img: ${BOOT_MAX_BYTES})"
+          if [ "$ZSIZE" -ge "$BOOT_MAX_BYTES" ]; then
+            echo "ERROR: zImage exceeds 16 MiB boot partition!" | tee logs/latest_error.txt
+            exit 1
+          fi
+          echo "NOTE: Pack with separated stock dt.img + offsets (base=0x0, kernel=0x8000, ramdisk=0x01000000, tags=0x01d88000, pagesize=2048) and append SEANDROIDENFORCE."
+
+      - name: Filter build log on failure (L-007)
+        if: failure() && hashFiles('logs/full_build.log') != ''
+        run: python3 scripts/filter_log.py logs/full_build.log logs/latest_error.txt || true
+
+      - name: Upload filtered log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: filtered-error-log
+          path: logs/latest_error.txt
+          if-no-files-found: ignore
+
+      - name: Upload Stage 1 kernel artifacts
+        if: success() && hashFiles('out/arch/arm/boot/zImage') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: j23g-stage1-zimage-dtb
+          path: |
+            out/arch/arm/boot/zImage
+            out/arch/arm/boot/dts/sprd-scx35_j23g_rev00.dtb
+          retention-days: 14

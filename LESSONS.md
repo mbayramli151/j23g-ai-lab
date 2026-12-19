@@ -1,0 +1,13 @@
+# LESSONS — Məcburi Qaydalar (`Builder` hər işdən əvvəl OXUMALIDIR!)
+
+> **Qayda:** Hər yeni tapşırıqdan əvvəl `j23g-builder` bu faylı oxuyur. Hər `REJECT` və ya build/test xətasından sonra `j23g-auditor` buraya yeni `L-XXX` qaydası əlavə edir.
+
+- **`L-001` (`j23g != j2lte`):** Heç vaxt `j2lte`, `exynos`, `3475`, `SM-J200F/G/M/Y`, `arm64` fayllarını götürmə və ya istinad etmə. Yalnız **`j23g` / `SM-J200H` / `SC8830` / `armeabi-v7a`**.
+- **`L-002` (SD swap yoxdur):** Köhnə microSD kartda `swapon` / RAM expander təklif etmə. RAM üçün yalnız ZRAM (256–384 MB) / LMK / debloat.
+- **`L-003` (Bulud həddi):** GitHub Actions-a tam AOSP/LineageOS ROM sync yazma — yalnız **standalone kernel** və ya **TWRP** build.
+- **`L-004` (GSI tələsi):** `a64`, `arm32_binder64` və `arm64` GSI-lər SC8830-da **açılmır**; `arm` A-only GSI isə Android 12-dən sonra ləğv edilib.
+- **`L-005` (Windows alətləri):** PowerShell-də `npx` əvəzinə **`npx.cmd`** işlət. Kernel/ext4/ramdisk redaktəsini **yalnız WSL2** içində et.
+- **`L-006` (EFS backup):** `TWRP 3.0.2-1-ashyx` CLI `E` bayrağına etibar etmə; EFS artıq xam `efs.img` (`mmcblk0p17`) kimi PC-dədir.
+- **`L-007` (Log gigiyenası):** Tam build loqunu AI kontekstinə **heç vaxt** yapışdırma. Həmişə `python3 scripts/filter_log.py <log>` çıxışını (`logs/latest_error.txt`) ver.
+- **`L-008` (Sübut qaydası):** Kernel API-ləri üçün `3.10.65` mənbəsində **grep ilə təsdiq** etmədən patch yazma (hallüsinasiya qadağandır).
+- **`L-009` (`j23g` Defconfig / Separated DTB / Cortex-A7):** Həmişə **`j23g-dt_defconfig`** (not `j23g_defconfig`), **ayrılmış `dt.img`** (`sprd-scx35_j23g_rev00.dtb`, `# CONFIG_BUILD_ARM_APPENDED_DTB_IMAGE is not set`), **`SEANDROIDENFORCE`** və `≤ 16 MiB` (`16,777,216` bayt) `boot.img` limitindən istifadə et. `acroreiser` və ya digər ağaclardan `zImage-dtb`, `-mcpu=cortex-a53` (`SC8830` = `cortex-a7`) və ya MSM8916 driverlərini **heç vaxt** köçürmə.
